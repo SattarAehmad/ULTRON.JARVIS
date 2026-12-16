@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ULTRON // JARVIS OS v2.0</title>
+  <style>
+    :root {
+      --primary: #ff1e1e;
+      --glow: rgba(255, 30, 30, 0.6);
+      --bg: #070709;
+      --panel: #111116;
+      --text: #f1f1f1;
+    }
+
+    body.jarvis-mode {
+      --primary: #00e5ff;
+      --glow: rgba(0, 229, 255, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, monospace;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      transition: all 0.4s ease;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--primary);
+      box-shadow: 0 0 15px var(--glow);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .brand {
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      color: var(--primary);
+      font-size: 1rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button.active-btn {
+      background: var(--primary);
+      color: #000;
+      font-weight: bold;
+    }
+
+    button:active {
+      background: var(--primary);
+      color: #000;
+    }
+
+    /* Animated Core */
+    .core-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 0;
+    }
+
+    .ai-core {
+      width: 95px;
+      height: 95px;
+      border-radius: 50%;
+      border: 3px solid var(--primary);
+      box-shadow: 0 0 25px var(--glow), inset 0 0 18px var(--glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: pulse 2.5s infinite ease-in-out;
+    }
+
+    .ai-core::before {
+      content: "";
+      width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      border: 2px dashed var(--primary);
+      animation: spin 7s linear infinite;
+    }
+
+    .ai-core.speaking {
+      animation: speakPulse 0.35s infinite alternate;
+    }
+
+    .status-text {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      letter-spacing: 1.2px;
+      color: var(--primary);
+      text-transform: uppercase;
+      text-align: center;
+      padding: 0 10px;
+    }
+
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes speakPulse {
+      0% { transform: scale(1); box-shadow: 0 0 20px var(--glow); }
+      100% { transform: scale(1.15); box-shadow: 0 0 42px var(--primary); }
+    }
+
+    /* Chat Area */
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .msg {
+      max-width: 84%;
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .user-msg {
+      align-self: flex-end;
+      background: #1f2229;
+      border: 1px solid #3a3f4b;
+    }
+
+    .ai-msg {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid var(--primary);
+    }
+
+    /* Input Bar */
+    .input-area {
+      display: flex;
+      gap: 7px;
+      padding: 9px;
+      background: var(--panel);
+      border-top: 1px solid #222;
+    }
+
+    input {
+      flex: 1;
+      background: #181820;
+      border: 1px solid #333;
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 8px;
+      outline: none;
+      font-size: 0.92rem;
+    }
+
+    input:focus { border-color: var(--primary); }
+
+    /* Modals */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--primary);
+      padding: 18px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .note-item {
+      background: #1a1a22;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand" id="brand-title">ULTRON OS v2</div>
+    <div class="controls">
+      <button onclick="toggleWakeWord()" id="wake-btn">Wake: OFF</button>
+      <button onclick="openNotesModal()">Notes</button>
+      <button onclick="toggleMode()" id="mode-btn">JARVIS</button>
+      <button onclick="openApiModal()">API Key</button>
+    </div>
+  </header>
+
+  <div class="core-container">
+    <div class="ai-core" id="ai-core"></div>
+    <div class="status-text" id="status-text">ULTRON ONLINE // AWAITING COMMAND</div>
+  </div>
+
+  <div id="chat-box">
+    <div class="msg ai-msg">ULTRON v2 तैयार है। आप बोलकर या लिखकर कमांड दे सकते हैं (जैसे: "Note likho...", "Time kya hai", "Search...", या "Hey Ultron")।</div>
+  </div>
+
+  <div class="input-area">
+    <button id="mic-btn" onclick="startSingleListen()">🎤</button>
+    <input type="text" id="user-input" placeholder="कमांड लिखें..." onkeypress="if(event.key==='Enter') processInput()" />
+    <button onclick="processInput()">Send</button>
+  </div>
+
+  <!-- API Modal -->
+  <div class="modal" id="api-modal">
+    <div class="modal-box">
+      <h3 style="color: var(--primary);">Gemini API Key</h3>
+      <p style="font-size: 0.78rem; color: #bbb;">Key केवल आपके फ़ोन के ब्राउज़र में सेव रहेगी।</p>
+      <input type="password" id="api-key-input" placeholder="AIzaSy..." />
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button onclick="closeModals()">Cancel</button>
+        <button onclick="saveApiKey()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes Modal -->
+  <div class="modal" id="notes-modal">
+    <div class="modal-box">
+      <h3 style="color: var(--primary);">Saved Memory Notes</h3>
+      <div id="notes-list"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button onclick="clearNotes()">Clear All</button>
+        <button onclick="closeModals()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isUltron = true;
+    let apiKey = localStorage.getItem("gemini_api_key") || "";
+    let chatHistory = [];
+    let wakeMode = false;
+    let wakeRecognition = null;
+
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("user-input");
+    const statusText = document.getElementById("status-text");
+    const aiCore = document.getElementById("ai-core");
+
+    // 1. Switch Mode (Ultron / Jarvis)
+    function toggleMode() {
+      isUltron = !isUltron;
+      document.body.classList.toggle("jarvis-mode", !isUltron);
+      document.getElementById("brand-title").innerText = isUltron ? "ULTRON OS v2" : "J.A.R.V.I.S. v2";
+      document.getElementById("mode-btn").innerText = isUltron ? "JARVIS" : "ULTRON";
+      statusText.innerText = isUltron ? "ULTRON ONLINE" : "JARVIS ONLINE";
+      speak(isUltron ? "Ultron protocol activated." : "Jarvis online and ready.");
+    }
+
+    // 2. Modals
+    function openApiModal() {
+      document.getElementById("api-key-input").value = apiKey;
+      document.getElementById("api-modal").style.display = "flex";
+    }
+
+    function openNotesModal() {
+      renderNotes();
+      document.getElementById("notes-modal").style.display = "flex";
+    }
+
+    function closeModals() {
+      document.getElementById("api-modal").style.display = "none";
+      document.getElementById("notes-modal").style.display = "none";
+    }
+
+    function saveApiKey() {
+      apiKey = document.getElementById("api-key-input").value.trim();
+      localStorage.setItem("gemini_api_key", apiKey);
+      closeModals();
+      replyUser("API Key सेव कर दी गई है।");
+    }
+
+    // 3. Notes Management
+    function getNotes() {
+      return JSON.parse(localStorage.getItem("ai_notes") || "[]");
+    }
+
+    function saveNote(text) {
+      const notes = getNotes();
+      notes.push({ text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      localStorage.setItem("ai_notes", JSON.stringify(notes));
+    }
+
+    function renderNotes() {
+      const list = document.getElementById("notes-list");
+      const notes = getNotes();
+      if (!notes.length) {
+        list.innerHTML = "<p style='font-size:0.85rem;color:#888;'>कोई नोट सेव नहीं है।</p>";
+        return;
+      }
+      list.innerHTML = notes.map((n, i) => `
+        <div class="note-item">
+          <span><b>[${n.time}]</b> ${n.text}</span>
+          <button onclick="deleteNote(${i})">X</button>
+        </div>
+      `).join("");
+    }
+
+    function deleteNote(index) {
+      const notes = getNotes();
+      notes.splice(index, 1);
+      localStorage.setItem("ai_notes", JSON.stringify(notes));
+      renderNotes();
+    }
+
+    function clearNotes() {
+      localStorage.removeItem("ai_notes");
+      renderNotes();
+    }
+
+    // 4. UI & Speech Helpers
+    function addMessage(text, className) {
+      const div = document.createElement("div");
+      div.className = `msg ${className}`;
+      div.innerText = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function replyUser(text) {
+      addMessage(text, "ai-msg");
+      speak(text);
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "hi-IN";
+      utterance.pitch = isUltron ? 0.72 : 1.05;
+      utterance.rate = 1.02;
+
+      utterance.onstart = () => aiCore.classList.add("speaking");
+      utterance.onend = () => aiCore.classList.remove("speaking");
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // 5. Custom Local Commands Engine
+    function handleLocalCommands(rawText) {
+      const lower = rawText.toLowerCase().trim();
+
+      // Mode Switch via Voice/Text
+      if (lower.includes("switch to jarvis") || lower.includes("jarvis mode")) {
+        if (isUltron) toggleMode();
+        else replyUser("मैं पहले से ही Jarvis मोड में हूँ।");
+        return true;
+      }
+      if (lower.includes("switch to ultron") || lower.includes("ultron mode")) {
+        if (!isUltron) toggleMode();
+        else replyUser("Ultron प्रोटोकॉल पहले से सक्रिय है।");
+        return true;
+      }
+
+      // Time & Date
+      if (lower === "time" || lower.includes("time kya") || lower.includes("समय क्या")) {
+        const now = new Date().toLocaleTimeString("hi-IN", { hour: "2-digit", minute: "2-digit" });
+        replyUser(`अभी समय ${now} हो रहा है।`);
+        return true;
+      }
+      if (lower === "date" || lower.includes("aaj ki tarikh") || lower.includes("तारीख क्या")) {
+        const today = new Date().toLocaleDateString("hi-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+        replyUser(`आज ${today} है।`);
+        return true;
+      }
+
+      // Save Note Command
+      if (lower.startsWith("note ") || lower.startsWith("note likho ") || lower.startsWith("नोट लिखो ")) {
+        const content = rawText.replace(/^(note likho|नोट लिखो|note)\s+/i, "").trim();
+        if (content) {
+          saveNote(content);
+          replyUser(`नोट मेमोरी में सेव कर दिया गया है: "${content}"`);
+          return true;
+        }
+      }
+
+      // Read Notes Command
+      if (lower.includes("read notes") || lower.includes("mere notes") || lower.includes("नोट्स दिखाओ")) {
+        const notes = getNotes();
+        if (!notes.length) {
+          replyUser("आपकी मेमोरी में अभी कोई नोट सेव नहीं है।");
+        } else {
+          const all = notes.map((n, i) => `${i + 1}. ${n.text}`).join("\n");
+          replyUser(`आपके सेव किए गए नोट्स:\n${all}`);
+        }
+        return true;
+      }
+
+      // Quick Math Calculation (e.g., "calculate 25 * 48")
+      if (lower.startsWith("calculate ") || lower.startsWith("calc ")) {
+        const expr = lower.replace(/^(calculate|calc)\s+/, "").replace(/[^0-9+\-*/().% ]/g, "");
+        try {
+          const result = Function(`"use strict"; return (${expr})`)();
+          if (result !== undefined && !isNaN(result)) {
+            replyUser(`गणना का परिणाम: ${result}`);
+            return true;
+          }
+        } catch (e) {}
+      }
+
+      // Web Search Command
+      if (lower.startsWith("search ") || lower.startsWith("google ")) {
+        const query = rawText.replace(/^(search|google)\s+/i, "").trim();
+        if (query) {
+          replyUser(`"${query}" के लिए सर्च खोल रहा हूँ।`);
+          window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank");
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    // 6. Main Input Processor
+    async function processInput(overrideText = null) {
+      const text = (overrideText !== null ? overrideText : userInput.value).trim();
+      if (!text) return;
+
+      addMessage(text, "user-msg");
+      if (overrideText === null) userInput.value = "";
+
+      // Check local commands first (works offline without API)
+      if (handleLocalCommands(text)) return;
+
+      if (!apiKey) {
+        replyUser("लोकल कमांड के अलावा AI जवाब के लिए ऊपर 'API Key' बटन दबाकर अपनी Gemini API Key डालें।");
+        return;
+      }
+
+      statusText.innerText = "PROCESSING...";
+
+      const systemPersona = isUltron
+        ? "तुम ULTRON हो—एक अत्यंत बुद्धिमान, तेज़ और रणनीतिक AI। छोटे, दमदार और सटीक जवाब हिंदी या हिंग्लिश में दो।"
+        : "तुम JARVIS हो—एक विनम्र, वफ़ादार और तेज़ AI असिस्टेंट। संक्षिप्त और स्पष्ट जवाब हिंदी या हिंग्लिश में दो।";
+
+      chatHistory.push({ role: "user", parts: [{ text }] });
+      if (chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
+
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemPersona }] },
+              contents: chatHistory
+            })
+          }
+        );
+
+        const data = await response.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "सिस्टम त्रुटि: API Key या नेटवर्क जांचें।";
+
+        chatHistory.push({ role: "model", parts: [{ text: reply }] });
+        replyUser(reply);
+      } catch (err) {
+        addMessage("नेटवर्क त्रुटि: सर्वर से संपर्क नहीं हो पाया।", "ai-msg");
+      } finally {
+        statusText.innerText = isUltron ? "ULTRON ONLINE" : "JARVIS ONLINE";
+      }
+    }
+
+    // 7. Single Mic Listen
+    function startSingleListen() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Chrome ब्राउज़र का उपयोग करें।");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "hi-IN";
+      const micBtn = document.getElementById("mic-btn");
+
+      recognition.onstart = () => {
+        micBtn.classList.add("active-btn");
+        statusText.innerText = "LISTENING COMMAND...";
+      };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        processInput(transcript);
+      };
+      recognition.onend = () => {
+        micBtn.classList.remove("active-btn");
+        statusText.innerText = isUltron ? "ULTRON ONLINE" : "JARVIS ONLINE";
+      };
+      recognition.start();
+    }
+
+    // 8. Wake Word Listener ("Hey Ultron" / "Hey Jarvis")
+    function toggleWakeWord() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("आपके ब्राउज़र में Speech Recognition सपोर्ट नहीं है।");
+        return;
+      }
+
+      wakeMode = !wakeMode;
+      const wakeBtn = document.getElementById("wake-btn");
+
+      if (wakeMode) {
+        wakeBtn.innerText = "Wake: ON";
+        wakeBtn.classList.add("active-btn");
+        statusText.innerText = "LISTENING FOR 'HEY ULTRON' / 'HEY JARVIS'";
+        startWakeLoop();
+      } else {
+        wakeBtn.innerText = "Wake: OFF";
+        wakeBtn.classList.remove("active-btn");
+        if (wakeRecognition) wakeRecognition.stop();
+        statusText.innerText = isUltron ? "ULTRON ONLINE" : "JARVIS ONLINE";
+      }
+    }
+
+    function startWakeLoop() {
+      if (!wakeMode) return;
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      wakeRecognition = new SpeechRecognition();
+      wakeRecognition.lang = "hi-IN";
+      wakeRecognition.continuous = false;
+
+      wakeRecognition.onresult = (event) => {
+        const heard = event.results[0][0].transcript.toLowerCase();
+        const wakeTriggers = ["hey ultron", "ultron", "हे अल्ट्रॉन", "अल्ट्रॉन", "hey jarvis", "jarvis", "हे जार्विस", "जार्विस"];
+
+        const matched = wakeTriggers.find(w => heard.includes(w));
+        if (matched) {
+          // अगर यूज़र ने वेक वर्ड के साथ ही कमांड बोला है (जैसे "Hey Ultron time kya hai")
+          const cleanedCommand = heard.replace(matched, "").trim();
+          if (cleanedCommand.length > 2) {
+            processInput(cleanedCommand);
+          } else {
+            speak(isUltron ? "जी, बोलिए।" : "जी सर, बताइए।");
+          }
+        }
+      };
+
+      wakeRecognition.onend = () => {
+        if (wakeMode) {
+          setTimeout(() => {
+            try { startWakeLoop(); } catch (e) {}
+          }, 400);
+        }
+      };
+
+      wakeRecognition.onerror = () => {
+        if (wakeMode) {
+          setTimeout(() => {
+            try { startWakeLoop(); } catch (e) {}
+          }, 1000);
+        }
+      };
+
+      try { wakeRecognition.start(); } catch (e) {}
+    }
+  </script>
+</body>
+</html>
